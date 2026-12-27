@@ -1,0 +1,3 @@
+// draws the 'Simulación 3D' tag as cap/tag.png
+import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright'); const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
+await p.setContent(`<style>*{margin:0}body{background:transparent}div{position:absolute;right:40px;top:30px;font:500 25px Inter,"DejaVu Sans",Arial,sans-serif;color:rgba(255,255,255,.88);text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 10px rgba(0,0,0,.5)}</style><div>Simulación 3D</div>`); await p.screenshot({ path: 'cap/tag.png', omitBackground: true }); await b.close();

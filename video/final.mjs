@@ -1,0 +1,10 @@
+// node final.mjs '<jobs>' : {name,setup,skip,draw,rate,rest,at:{frame:js}}
+import { createRequire } from 'module'; import fs from 'fs'; const { chromium } = createRequire(import.meta.url)('playwright');
+const jobs = JSON.parse(process.argv[2]); const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
+p.on('pageerror', e => console.log('ERR', e.message)); await p.goto(new URL('../index.html?test&q=2&dpr=1', import.meta.url).href); await p.waitForFunction('window.ready', null, { timeout: 300000 });
+await p.evaluate(async () => { for (let i = 0; i < 80; i++) { const b = [...document.querySelectorAll('button')].find(b => /Begin/.test(b.textContent)); if (b && b.offsetParent) { b.click(); break; } await new Promise(r => setTimeout(r, 100)); } await new Promise(r => setTimeout(r, 1500)); const st = document.createElement('style'); st.textContent = '.ac-root, .ac-root *, [class^="ac-"]{visibility:hidden!important}'; document.head.append(st); });
+for (const o of jobs) { fs.mkdirSync(`out/${o.name}`, { recursive: true }); const t = Date.now();
+  await p.evaluate(o => { window.__real ||= S.post.render; window.__off = () => { S.post.render = () => { }; }; window.__on = () => { S.post.render = window.__real; }; __off(); (0, eval)(o.setup); for (let i = 0; i < o.skip; i++) S.frame(1 / 24); __on(); }, o);
+  for (let i = 0; i < o.draw; i++) { await p.evaluate(([dt, js]) => { if (js) (0, eval)(js); S.frame(dt); const g = S.renderer.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); }, [(o.rate || 1) / 24, o.at && o.at[i]]); await p.screenshot({ path: `out/${o.name}/${String(i).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 98 }); if (i % 24 === 0) console.log(o.name, i, ((Date.now() - t) / 1000 | 0) + 's'); }
+  await p.evaluate(o => { __off(); for (let i = 0; i < (o.rest || 0); i++) S.frame(1 / 24); }, o); console.log(o.name, 'DONE', ((Date.now() - t) / 1000 | 0) + 's'); }
+await b.close(); process.exit();

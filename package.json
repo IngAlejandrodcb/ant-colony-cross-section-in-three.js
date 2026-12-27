@@ -1,0 +1,14 @@
+{
+  "name": "ant-colony-cross-section",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A living leafcutter ant colony in cross-section, in three.js, as one HTML file",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}

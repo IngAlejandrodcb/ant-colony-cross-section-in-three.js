@@ -1,0 +1,10 @@
+// node clip.mjs '<json>' : {name,w,h,q,setup,skip,n,every,fps}  steps every frame at 1/fps, draws only each `every`th
+import { createRequire } from 'module'; import fs from 'fs'; const { chromium } = createRequire(import.meta.url)('playwright');
+const jobs = JSON.parse(process.argv[2]); const o0 = jobs[0]; const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: o0.w, height: o0.h } });
+p.on('pageerror', e => console.log('ERR', e.message)); await p.goto(new URL(`../index.html?test&q=${o0.q}&dpr=1`, import.meta.url).href); await p.waitForFunction('window.ready', null, { timeout: 200000 });
+await p.evaluate(async () => { for (let i = 0; i < 80; i++) { const b = [...document.querySelectorAll('button')].find(b => /Begin/.test(b.textContent)); if (b && b.offsetParent) { b.click(); break; } await new Promise(r => setTimeout(r, 100)); } await new Promise(r => setTimeout(r, 1500)); const st = document.createElement('style'); st.textContent = 'body > *:not(canvas):not(:has(canvas)){visibility:hidden!important} .ac-root, .ac-root *, [class^="ac-"]{visibility:hidden!important}'; document.head.append(st); });
+for (const o of jobs) { const fps = o.fps || 24; fs.mkdirSync(`f/${o.name}`, { recursive: true }); 
+  await p.evaluate(o => { window.__real ||= S.post.render; window.__off = () => { S.post.render = () => { }; }; window.__on = () => { S.post.render = window.__real; }; __off(); (0, eval)(o.setup); for (let i = 0; i < (o.skip || 0); i++) S.frame(1 / (o.fps || 24)); }, o); const t = Date.now(); let k = 0;
+  for (let i = 0; i < o.n; i++) { const draw = i % (o.every || 1) === 0; await p.evaluate(([d, fps]) => { d ? __on() : __off(); S.frame(1 / fps); if (d) { const g = S.renderer.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); } }, [draw, fps]); if (draw) await p.screenshot({ path: `f/${o.name}/${String(k++).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 96 }); }
+  console.log(o.name, k, 'frames', ((Date.now() - t) / k | 0), 'ms each'); }
+await b.close(); process.exit();

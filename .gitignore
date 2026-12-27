@@ -1,0 +1,9 @@
+node_modules/
+.dev-*/
+shots/
+video/out/
+video/cap/
+video/f/
+__pycache__/
+*.log
+.env*

@@ -1,0 +1,11 @@
+import * as THREE from 'three'; import { buildField, CHAMBERS, field, obstacles, normalAt, DIGS, sdf } from '../src/world.js'; import { groundH, noise3, rng } from '../src/core.js'; import { createSim } from '../src/sim.js';
+// note: carve() → meshChunk needs materials; stub by not flushing.
+buildField(); const V = THREE.Vector3; const R = rng(3);
+const J = JSON.parse((await import('fs')).readFileSync(new URL('./nest.json', import.meta.url))); const vv = a => new V(a[0], a[1], a[2]);
+for (const o of J.ob) obstacles.push({ ...o, c: vv(o.c) }); const trail = J.t.map(vv); const gardens = J.g.map(g => ({ chamber: g.chamber, top: g.top.map(t => { const p = vv(t); p.n = new V(t[3], t[4], t[5]); return p; }) })); const spots = J.b.map(p => ({ p: vv(p) }));
+const ants = { set() { }, stride: s => s * 0.64, walk(a, d, y) { a.phase += d; }, carryAnchor: (a, m) => m.setPosition(a.p) }, items = { begin() { }, add() { }, end() { } };
+const t0 = performance.now(); const S = createSim({ ants, items, surface: { trail, leafSource: { p: vv(J.l) } }, interior: { gardens, brood: { spots }, midden: { spots: J.m.map(p => ({ p: vv(p) })) }, queenSpot: vv(J.q) } }); console.log('create', (performance.now() - t0) | 0, 'ms', S.ants.length);
+
+const T = +(process.argv[2] || 50); const bins = {}; let last = null; for (let t = 0; t < 20; t += 1 / 30) S.update(1 / 30);
+for (let t = 0, n = 0; t < T; t += 1 / 30, n++) { S.update(1 / 30); if (n % 30 === 0) { if (last) S.ants.forEach((a, i) => { if (a.role !== 'forager' || !(a.state === 'out' || a.state === 'back') || last[i].st !== a.state) return; const surf = a.p.y > -0.4; const k = (surf ? 'S' : 'U') + (a.state === 'back' ? '+' : '-') + String(surf ? Math.floor(a.p.x / 3) * 3 : Math.floor(a.p.y / 3) * 3).padStart(4); const b = bins[k] = bins[k] || { n: 0, d: 0, slow: 0, gr: 0 }; const d = a.p.distanceTo(last[i].p); b.n++; b.d += d; if (d < 0.5) b.slow++; if (a.greet > 0) b.gr++; }); last = S.ants.map(a => ({ p: a.p.clone(), st: a.state })); } }
+for (const k of Object.keys(bins).sort()) { const b = bins[k]; console.log(k, 'n/s', (b.n / T).toFixed(1), 'cm/s', (b.d / b.n).toFixed(2), 'slow%', (100 * b.slow / b.n) | 0, 'greet%', (100 * b.gr / b.n) | 0); } console.log('leaves', S.leaves, 'rescues', S.rescues);

@@ -1,0 +1,3 @@
+import fs from 'fs';
+const ev = `(()=>{const v=p=>[p.x,p.y,p.z].map(a=>+a.toFixed(3));return {ob:S.World.obstacles.map(o=>({c:v(o.c),r:o.r,lump:o.lump,freq:o.freq})),g:S.interior.gardens.map(g=>({chamber:g.chamber,top:g.top.map(t=>[...v(t),...v(t.n)])})),q:v(S.interior.queenSpot),b:S.interior.brood.spots.map(s=>v(s.p)),m:S.interior.midden.spots.map(s=>v(s.p)),t:S.surface.trail.map(v),l:v(S.surface.leafSource.p)}})()`;
+const r = await fetch('http://127.0.0.1:7001/', { method: 'POST', body: JSON.stringify([{ eval: ev }]) }); const t = await r.text(); fs.writeFileSync(new URL('./nest.json', import.meta.url), t.slice(t.indexOf('{"ob"')).trim()); console.log(t.length);
